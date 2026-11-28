@@ -1,0 +1,47 @@
+# systemd user service for opencode-proxy.
+#
+# Installation:
+#   cargo install --path . --root ~/.local
+#   install -Dm644 deploy/opencode-proxy.service ~/.config/systemd/user/opencode-proxy.service
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now opencode-proxy
+#
+# Service management:
+#   systemctl --user status opencode-proxy
+#   journalctl --user -u opencode-proxy -f
+#
+# Configuration:
+#   systemctl --user edit opencode-proxy
+#   systemctl --user restart opencode-proxy
+#
+# The service runs with the current user's privileges and does not require root.
+# See README.md for command-line options and configuration examples.
+
+[Unit]
+Description=Local proxy for OpenAI-compatible requests to OpenCode Zen
+
+# Network access is not required during startup. Upstream connection failures
+# are logged, and subsequent connection attempts follow the configured interval.
+
+[Service]
+Type=exec
+
+# The executable path matches the installation command above.
+# All command-line options have default values.
+ExecStart=%h/.local/bin/opencode-proxy
+
+# Default log level. Override this setting in a drop-in configuration.
+Environment=RUST_LOG=opencode_proxy=info
+
+Restart=on-failure
+RestartSec=2s
+
+# The service does not require privilege elevation.
+NoNewPrivileges=yes
+
+# SIGTERM stops new connections and allows active requests to complete.
+# Requests still running after this period are terminated.
+TimeoutStopSec=90s
+
+[Install]
+WantedBy=default.target
